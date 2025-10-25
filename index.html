@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard TricoMaster - v9 Firebase Corrigido</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'tm-dark': 'rgb(1, 52, 37)', 'tm-gold': '#c5a365', 'tm-gold-hover': '#b59355',
+            'tm-bg': '#F3F4F6', 'tm-card': '#FFFFFF', 'tm-text': '#1F2937', 'tm-muted': '#6B7281',
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .hidden { display: none; }
+    @media print {
+      body { background-color: white; }
+      header, .toolbar, .modal-backdrop, #btn-group-actions, #auth-container { display: none !important; }
+      .printable-area {
+        position: absolute; left: 0; top: 0; width: 100%;
+        box-shadow: none !important; border: none !important;
+      }
+      .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      table { font-size: 10px; }
+      input { border: none !important; background: transparent !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-tm-bg">
+
+<!-- Auth Container -->
+<div id="auth-container" class="min-h-screen flex items-center justify-center">
+    <div class="max-w-md w-full bg-white p-8 rounded-lg shadow-md">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-tm-dark">TricoMaster</h1>
+            <p class="text-tm-muted">Acesse seu Dashboard de Performance</p>
+        </div>
+        <div class="space-y-4">
+            <div>
+                <label for="email" class="block mb-2 text-sm font-medium text-gray-900">Email</label>
+                <input type="email" id="email" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-tm-gold focus:border-tm-gold block w-full p-2.5" placeholder="seu@email.com" required>
+            </div>
+            <div>
+                <label for="password" class="block mb-2 text-sm font-medium text-gray-900">Senha</label>
+                <input type="password" id="password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-tm-gold focus:border-tm-gold block w-full p-2.5" placeholder="••••••••" required>
+            </div>
+            <div id="auth-error" class="text-red-500 text-sm text-center min-h-[20px]"></div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 mt-6">
+            <button id="btnLogin" class="w-full text-white bg-tm-gold hover:bg-tm-gold-hover focus:ring-4 focus:outline-none focus:ring-amber-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">Entrar</button>
+            <button id="btnCreateAccount" class="w-full text-tm-dark bg-gray-200 hover:bg-gray-300 focus:ring-4 focus:outline-none focus:ring-gray-100 font-medium rounded-lg text-sm px-5 py-2.5 text-center">Criar Conta</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- Dashboard Container -->
+<div id="dashboard-container" class="hidden">
+    <div class="container mx-auto max-w-full px-4 sm:px-6 lg:px-8 py-6">
+      <header class="bg-tm-dark text-white p-6 rounded-lg shadow-md mb-6 flex flex-col sm:flex-row justify-between items-center">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold">Dashboard TricoMaster</h1>
+          <h2 class="text-lg text-white/80 font-light">Métricas de Performance</h2>
+        </div>
+        <div class="flex items-center gap-2 mt-4 sm:mt-0">
+            <div id="btn-group-actions" class="flex items-center gap-2">
+                <button id="btnToggleKpis" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white"><i class="fa-solid fa-chart-simple"></i> KPIs</button>
+                <button id="btnObservacoes" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white"><i class="fa-solid fa-pen-to-square"></i> Observações</button>
+                <button id="btnConfig" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white"><i class="fa-solid fa-gear"></i> Configurações</button>
+            </div>
+            <button id="btnLogout" class="ml-4 font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-red-500/20 hover:bg-red-500/40 text-white"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
+        </div>
+      </header>
+
+      <div class="bg-tm-card rounded-lg shadow-md overflow-hidden printable-area">
+        <div class="toolbar p-4 border-b border-gray-200 flex flex-wrap justify-between items-center gap-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="selMes" class="bg-white border border-gray-300 text-tm-text text-sm rounded-md focus:ring-tm-gold focus:border-tm-gold block p-2.5"></select>
+            <select id="selAno" class="bg-white border border-gray-300 text-tm-text text-sm rounded-md focus:ring-tm-gold focus:border-tm-gold block p-2.5"></select>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btnBackupJson" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-gray-200 hover:bg-gray-300 text-tm-text"><i class="fa-solid fa-download"></i> Backup JSON</button>
+            <button id="btnCarregarBackup" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-gray-200 hover:bg-gray-300 text-tm-text"><i class="fa-solid fa-upload"></i> Carregar Backup</button>
+            <input type="file" id="backupInput" class="hidden" accept=".json">
+            <button id="btnExportarExcel" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-gray-200 hover:bg-gray-300 text-tm-text"><i class="fa-solid fa-file-excel"></i> Exportar Excel</button>
+            <button id="btnPrint" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-tm-gold hover:bg-tm-gold-hover text-white"><i class="fa-solid fa-print"></i> Imprimir</button>
+          </div>
+        </div>
+
+        <div class="overflow-auto">
+          <table class="w-full text-sm text-left text-tm-text">
+            <thead class="text-xs text-tm-muted uppercase bg-gray-50 sticky top-0 z-10">
+              <tr>
+                <th scope="col" class="px-6 py-3 min-w-[320px]">Métrica</th>
+                <th scope="col" class="px-6 py-3 text-right min-w-[150px]">1ª SEM</th>
+                <th scope="col" class="px-6 py-3 text-right min-w-[150px]">2ª SEM</th>
+                <th scope="col" class="px-6 py-3 text-right min-w-[150px]">3ª SEM</th>
+                <th scope="col" class="px-6 py-3 text-right min-w-[150px]">4ª SEM</th>
+                <th scope="col" class="px-6 py-3 text-right min-w-[150px]">5ª SEM</th>
+                <th scope="col" class="px-6 py-3 text-right min-w-[150px]">Total</th>
+                <th scope="col" class="px-6 py-3 text-right min-w-[150px]">Meta/Mês</th>
+                <th scope="col" class="px-6 py-3 text-right min-w-[150px]">Falta p/ Meta</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<div id="kpiModalBackdrop" class="modal-backdrop fixed inset-0 bg-black/50 z-50 hidden items-center justify-center">
+  <div class="bg-tm-card rounded-lg shadow-xl w-full max-w-4xl m-4">
+    <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+      <h3 class="text-lg font-semibold text-tm-text">Indicadores Chave de Performance (KPIs)</h3>
+      <button class="close-modal text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
+    </div>
+    <div class="p-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bg-gray-50 p-5 rounded-xl border-l-[5px] border-tm-gold">
+          <div class="text-sm font-medium text-tm-muted">Faturamento Total</div>
+          <div id="kpiFaturamento" class="text-2xl sm:text-3xl font-bold text-tm-text mt-1">R$ 0,00</div>
+        </div>
+        <div class="bg-gray-50 p-5 rounded-xl border-l-[5px] border-tm-gold">
+          <div class="text-sm font-medium text-tm-muted">Consultas Marcadas</div>
+          <div id="kpiConsultas" class="text-2xl sm:text-3xl font-bold text-tm-text mt-1">0</div>
+        </div>
+        <div class="bg-gray-50 p-5 rounded-xl border-l-[5px] border-tm-gold">
+          <div class="text-sm font-medium text-tm-muted">Lucro da Empresa</div>
+          <div id="kpiLucro" class="text-2xl sm:text-3xl font-bold text-tm-text mt-1">R$ 0,00</div>
+        </div>
+        <div class="bg-gray-50 p-5 rounded-xl border-l-[5px] border-tm-gold">
+          <div class="text-sm font-medium text-tm-muted">Conv. Wpp p/ Consulta</div>
+          <div id="kpiConvWpp" class="text-2xl sm:text-3xl font-bold text-tm-text mt-1">0.0%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="obsModalBackdrop" class="modal-backdrop fixed inset-0 bg-black/50 z-50 hidden items-center justify-center">
+    <div class="bg-tm-card rounded-lg shadow-xl w-full max-w-lg m-4">
+        <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-tm-text">Observações do Mês</h3>
+            <button class="close-modal text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
+        </div>
+        <div class="p-6">
+            <textarea id="obs" class="w-full h-40 p-2 border border-gray-300 rounded-md focus:ring-tm-gold focus:border-tm-gold" placeholder="Digite suas observações aqui..."></textarea>
+        </div>
+        <div class="p-4 bg-gray-50 flex justify-end gap-3">
+            <button class="close-modal font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-gray-200 hover:bg-gray-300 text-tm-text">Cancelar</button>
+            <button id="saveObs" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-tm-gold hover:bg-tm-gold-hover text-white">Salvar</button>
+        </div>
+    </div>
+</div>
+<div id="configModalBackdrop" class="modal-backdrop fixed inset-0 bg-black/50 z-50 hidden items-center justify-center">
+    <div class="bg-tm-card rounded-lg shadow-xl w-full max-w-4xl m-4 flex flex-col">
+        <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-tm-text">Configurações de Metas Padrão</h3>
+            <button class="close-modal text-gray-400 hover:text-gray-600 text-2xl font-bold">×</button>
+        </div>
+        <div id="config-fields-container" class="p-6 max-h-[60vh] overflow-y-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4"></div>
+        <div class="p-4 bg-gray-50 flex justify-end gap-3 mt-auto">
+            <button class="close-modal font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-gray-200 hover:bg-gray-300 text-tm-text">Cancelar</button>
+            <button id="saveConfig" class="font-semibold py-2 px-4 rounded-md text-sm transition duration-300 flex items-center gap-2 bg-tm-gold hover:bg-tm-gold-hover text-white">Salvar Configurações</button>
+        </div>
+    </div>
+</div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+// --- FIREBASE CONFIG ---
+const firebaseConfig = {
+  apiKey: "AIzaSyBl4NMiqzM1d005HChMQtzzKh5sY_4pNdI",
+  authDomain: "numeros-trm-fredom.firebaseapp.com",
+  projectId: "numeros-trm-fredom",
+  storageBucket: "numeros-trm-fredom.firebasestorage.app",
+  messagingSenderId: "985102352627",
+  appId: "1:985102352627:web:4e76dee7cf5fc55d54f786"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// --- DOM ELEMENTS ---
+const authContainer = document.getElementById('auth-container');
+const dashboardContainer = document.getElementById('dashboard-container');
+const authError = document.getElementById('auth-error');
+
+// --- APP STATE ---
+const fmtBRL = v => (isNaN(v) ? 0 : v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const parseNum = v => { if (v === '' || v === null || v === undefined) return 0; const n = Number(String(v).replace(/[^\d,.-]/g,'').replace(',','.')); return isNaN(n) ? 0 : n; };
+
+const schema = [
+  { key:'faturamento_total', label:'Faturamento Total da Semana (Venda)', type:'money', group: 'g1' },
+  { key:'ticket_medio_protocolos', label:'Ticket Médio dos Protocolos Vendidos', type:'calc_money', group: 'g1',
+    formula: (state)=> {
+      const fatur = sumWeeks(state.faturamento_total);
+      const vendidos1 = sumWeeks(state.protocolos_fechados);
+      const vendidos2 = sumWeeks(state.protocolos_fechados_acompanhamento);
+      const totalVendidos = vendidos1 + vendidos2;
+      return (totalVendidos <= 0) ? 0 : fatur / totalVendidos;
+    }
+  },
+  { key:'valor_primeira_consulta', label:'Valor da 1ª Consulta Sem Retorno', type:'money', group: 'g1' },
+  { key:'consultas_marcadas', label:'Consultas Marcadas na Semana', type:'int', group: 'g1' },
+  { key:'consultas_realizadas', label:'Consultas Realizadas na Semana', type:'int', group: 'g1' },
+  { key:'consultas_primeira_vez', label:'Consultas de Primeira Vez Realizadas', type:'int', group: 'g1' },
+  { key:'protocolos_fechados', label:'Protocolos Fechados (Pós 1ª Consulta)', type:'int', group: 'g1' },
+  { key:'faturamento_primeira_vez', label:'Faturamento de Consultas de Primeira Vez', type:'money', group: 'g1' },
+  { key:'consultas_acompanhamento', label:'Consultas de Acompanhamento', type:'int', group: 'g1' },
+  { key:'protocolos_fechados_acompanhamento', label:'Protocolos Fechados (Pós Consultas de Acompanhamento)', type:'int', group: 'g1' },
+  { key:'faturamento_acompanhamento', label:'Faturamento de Consultas de Acompanhamento', type:'money', group: 'g1' },
+  
+  { key:'wpp_novas_msg', label:'Mensagens Novas via WhatsApp', type:'int', group: 'g2' },
+  { key:'wpp_consultas_novas', label:'Consultas Novas Marcadas Instagram', type:'int', group: 'g2' },
+  { key:'consultas_site', label:'Consultas Novas Marcadas Google Ads', type:'int', group: 'g2' },
+  { key:'funil_wpp_t1', label:'Funil Tsunami Turbo - WhatsApp (Tipo 1)', type:'int', group: 'g2' },
+  { key:'funil_direct_t2', label:'Funil Tsunami Turbo - Direct (Tipo 2)', type:'int', group: 'g2' },
+  { key:'wpp_captados', label:'Wpp Captados (Social Seller)', type:'int', group: 'g2' },
+  { key:'wpp_captados_consultas', label:'Consultas Agendadas dos Wpp Captados', type:'int', group: 'g2' },
+  
+  { key:'taxa_conv_wpp_consulta', label:'Taxa de Conversão WhatsApp p/ Consultas (Secretária)', type:'rate', group: 'g3',
+    rate: (state)=> {
+      const consult_insta = sumWeeks(state.wpp_consultas_novas);
+      const consult_google = sumWeeks(state.consultas_site);
+      const total_consultas = consult_insta + consult_google;
+      const total_msgs = sumWeeks(state.wpp_novas_msg);
+      if (total_msgs <= 0) return 0;
+      return total_consultas / total_msgs;
+    }
+  },
+  { key:'taxa_conv_consulta_protocolo', label:'Taxa de Conversão Consultas p/ Protocolos (Closer)', type:'rate', group: 'g3',
+    rate: (state)=> rate(state.protocolos_fechados, state.consultas_primeira_vez) },
+  { key:'taxa_conv_captacao_ativa', label:'Taxa de Conversão de Captações Ativas (Social Seller)', type:'rate', group: 'g3',
+    rate: (state)=> rate(state.wpp_captados_consultas, state.wpp_captados) },
+  
+  { key:'gasto_meta', label:'Gasto em Tráfego Pago - Meta', type:'money', group: 'g4' },
+  { key:'gasto_google', label:'Gasto em Tráfego Pago - Google', type:'money', group: 'g4' },
+  { key:'gasto_agencia', label:'Gasto com Agência de Marketing', type:'money', group: 'g4' },
+  { key:'salario_social_seller', label:'Salário - Social Seller', type:'money', group: 'g4' },
+  { key:'custo_trafego', label:'Custo Total Trafego', type:'calc_money', group: 'g4',
+    formula: (state)=> sumWeeks(state.gasto_meta) + sumWeeks(state.gasto_google) + sumWeeks(state.gasto_agencia) + sumWeeks(state.salario_social_seller)
+  },
+  { key:'cpl', label:'CPL (Custo por Lead)', type:'calc_money', group: 'g4',
+    formula: (state)=> {
+      const custo = state.custo_trafego_total || 0;
+      const leads = sumWeeks(state.wpp_novas_msg);
+      return (leads <= 0) ? 0 : custo / leads;
+    }
+  },
+  { key:'cpa', label:'CPA (Custo por Aquisição)', type:'calc_money', group: 'g4',
+    formula: (state)=> {
+      const custo = state.custo_trafego_total || 0;
+      const aquisicoes = sumWeeks(state.protocolos_fechados) + sumWeeks(state.protocolos_fechados_acompanhamento);
+      return (aquisicoes <= 0) ? 0 : custo / aquisicoes;
+    }
+  },
+  
+  { key:'custo_geral_empresa', label:'Custo Geral Empresa', type:'money', group: 'g5' },
+  { key:'lucro', label:'Lucro da Empresa', type:'calc_money', group: 'g5',
+    formula: (state)=> {
+      const fatur = sumWeeks(state.faturamento_total) + sumWeeks(state.faturamento_primeira_vez) + sumWeeks(state.faturamento_acompanhamento);
+      const custoGeral = sumWeeks(state.custo_geral_empresa);
+      return fatur - custoGeral;
+    }
+  },
+  { key:'pro_labore', label:'Salário - Pró-Labore', type:'money', group: 'g5' },
+  { key:'capital_giro', label:'Capital de Giro na Empresa', type:'money', group: 'g5' },
+];
+
+let currentMonth = new Date().getMonth() + 1;
+let currentYear = new Date().getFullYear();
+const state = {};
+const defaultRow = ()=> ({ w1:0, w2:0, w3:0, w4:0, w5:0, meta:0, total:0, falta:0 });
+const WEEKS = ['w1', 'w2', 'w3', 'w4', 'w5'];
+let firestoreUnsubscribe = null;
+
+function sumWeeks(row){ if(!row) return 0; return WEEKS.reduce((acc, wk) => acc + parseNum(row[wk]), 0); }
+function rate(numKey, denKey){ const num = sumWeeks(numKey); const den = sumWeeks(denKey); if (den <= 0) return 0; return num/den; }
+function getDocRef(month=currentMonth, year=currentYear){
+    const user = auth.currentUser;
+    if (!user) return null;
+    const docId = `${String(year)}-${String(month).padStart(2,'0')}`;
+    return db.collection('dashboards').doc(user.uid).collection('months').doc(docId);
+}
+function getConfigRef() {
+    const user = auth.currentUser;
+    if (!user) return null;
+    return db.collection('configs').doc(user.uid);
+}
+
+const tbody = document.getElementById('tbody');
+function buildTable(){
+  tbody.innerHTML = '';
+  schema.forEach((def, index)=>{
+    if(!state[def.key]) state[def.key] = defaultRow();
+    const tr = document.createElement('tr');
+    tr.className = 'bg-white border-b';
+    if (schema[index + 1] && schema[index + 1].group !== def.group) {
+        tr.className = 'bg-white border-b-[3px] border-gray-200';
+    }
+    tr.innerHTML = `
+      <td class="px-6 py-4 font-medium text-tm-text whitespace-nowrap">${def.label}</td>
+      ${WEEKS.map(wk => `<td class="px-6 py-4 text-right"><input type="text" class="w-full text-right bg-gray-50 border border-gray-300 text-tm-text text-sm rounded-md focus:ring-tm-gold focus:border-tm-gold block p-2" data-key="${def.key}" data-week="${wk}"></td>`).join('')}
+      <td class="px-6 py-4 text-right font-semibold" id="${def.key}_total"></td>
+      <td class="px-6 py-4 text-right"><input type="text" class="w-full text-right bg-gray-50 border border-gray-300 text-tm-text text-sm rounded-md focus:ring-tm-gold focus:border-tm-gold block p-2" data-key="${def.key}" data-week="meta"></td>
+      <td class="px-6 py-4 text-right font-semibold" id="${def.key}_falta"></td>
+    `;
+    tbody.appendChild(tr);
+    [...WEEKS, 'meta'].forEach(wk => {
+      const input = tr.querySelector(`[data-key="${def.key}"][data-week="${wk}"]`);
+      if(input){
+        const val = state[def.key]?.[wk];
+        input.value = (def.type === 'money' && wk !== 'meta') ? (val || 0).toLocaleString('pt-BR') : (val || 0);
+        if (def.type.startsWith('calc') || def.type === 'rate' && wk !== 'meta'){
+          input.disabled = true; input.classList.add('bg-gray-200', 'cursor-not-allowed');
+        }
+      }
+    });
+  });
+  recalcAll();
+}
+
+tbody.addEventListener('input', (e) => {
+  if(e.target.tagName === 'INPUT'){
+    const {key, week} = e.target.dataset;
+    if(key && week){ 
+        if (!state[key]) state[key] = defaultRow();
+        state[key][week] = parseNum(e.target.value); 
+        if (e.target.closest('td').nextElementSibling) {
+             recalcAll();
+        }
+        autoSaveToFirestore(); 
+    }
+  }
+});
+tbody.addEventListener('focusout', recalcAll);
+
+function recalcAll(){
+  schema.forEach(def=>{
+    const row = state[def.key] || defaultRow();
+    const totalEl = document.getElementById(`${def.key}_total`);
+    const faltaEl = document.getElementById(`${def.key}_falta`);
+    if(!totalEl || !faltaEl) return;
+
+    if (def.key === 'valor_primeira_consulta') {
+      const totalSum = sumWeeks(row);
+      const weeksWithValue = WEEKS.filter(wk => parseNum(row[wk]) > 0).length;
+      const average = weeksWithValue > 0 ? totalSum / weeksWithValue : 0;
+      row.total = average; totalEl.textContent = fmtBRL(average);
+      const meta = parseNum(row.meta); const falta = Math.max(meta - average, 0);
+      row.falta = falta; faltaEl.textContent = fmtBRL(falta); return;
+    }
+    if (def.type === 'rate'){
+      const totalPct = def.rate(state)*100; totalEl.textContent = `${totalPct.toFixed(1)}%`;
+      const meta = parseNum(row.meta);
+      if (meta > 0){ faltaEl.textContent = `${Math.max(meta - totalPct, 0).toFixed(1)} pp`; } 
+      else { faltaEl.textContent = '-'; } return;
+    }
+    if (def.type.startsWith('calc')){
+      const val = def.formula(state); row.total = val;
+      totalEl.textContent = def.type === 'calc_money' ? fmtBRL(val) : val;
+      const falta = Math.max(parseNum(row.meta) - val, 0); row.falta = falta;
+      faltaEl.textContent = def.type === 'calc_money' ? fmtBRL(falta) : falta;
+      state[`${def.key}_total`] = val; return;
+    }
+    const total = sumWeeks(row); row.total = total;
+    totalEl.textContent = def.type === 'money' ? fmtBRL(total) : `${total}`;
+    const meta = parseNum(row.meta); const falta = Math.max(meta - total, 0); row.falta = falta;
+    faltaEl.textContent = def.type === 'money' ? fmtBRL(falta) : `${falta}`;
+  });
+  updateKPIs();
+}
+
+function updateKPIs() {
+    const faturTot = (state.faturamento_total?.total || 0) + (state.faturamento_primeira_vez?.total || 0) + (state.faturamento_acompanhamento?.total || 0);
+    const consultasTot = (state.consultas_marcadas?.total || 0);
+    const lucro = state.lucro?.total || 0;
+    document.getElementById('kpiFaturamento').textContent = fmtBRL(faturTot);
+    document.getElementById('kpiConsultas').textContent = consultasTot;
+    document.getElementById('kpiLucro').textContent = fmtBRL(lucro);
+    const convWppRate = schema.find(s => s.key === 'taxa_conv_wpp_consulta').rate(state);
+    document.getElementById('kpiConvWpp').textContent = `${(convWppRate*100).toFixed(1)}%`;
+}
+
+let autoSaveTimer = null;
+function autoSaveToFirestore() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    const docRef = getDocRef();
+    if (!docRef) return;
+    const payload = { state, obs: document.getElementById('obs')?.value || '', lastUpdated: new Date() };
+    docRef.set(payload, { merge: true }).catch(err => console.error("Error saving to Firestore:", err));
+  }, 500);
+}
+
+function loadDataForPeriod(month, year) {
+    if (firestoreUnsubscribe) firestoreUnsubscribe();
+    
+    const docRef = getDocRef(month, year);
+    if (!docRef) return;
+
+    firestoreUnsubscribe = docRef.onSnapshot(async (doc) => {
+        let configData = {};
+        try {
+            const configRef = getConfigRef();
+            const configDoc = await configRef.get();
+            if (configDoc.exists) configData = configDoc.data();
+        } catch (error) {
+            console.error("Could not fetch config:", error);
+        }
+
+        if (doc.exists) {
+            applyDataToState(doc.data(), false, configData);
+        } else {
+            applyDataToState(null, true, configData);
+        }
+    }, (error) => {
+        console.error("Firestore snapshot error:", error);
+        alert("Erro de permissão ao ler os dados. Verifique as regras de segurança do Firestore.");
+    });
+}
+
+function applyDataToState(data, isNewMonth = false, configData = {}) {
+  Object.keys(state).forEach(k=> delete state[k]);
+  if (data?.state){ Object.assign(state, data.state); }
+  
+  if (isNewMonth) {
+    schema.forEach(def => {
+        if (configData[def.key] !== undefined) {
+            if (!state[def.key]) state[def.key] = defaultRow();
+            state[def.key].meta = configData[def.key];
+        }
+    });
+  }
+  document.getElementById('obs').value = data?.obs || '';
+  buildTable();
+}
+
+// --- AUTHENTICATION ---
+auth.onAuthStateChanged(user => {
+    if (user) {
+        authContainer.classList.add('hidden');
+        dashboardContainer.classList.remove('hidden');
+        initDashboard();
+    } else {
+        dashboardContainer.classList.add('hidden');
+        authContainer.classList.remove('hidden');
+        if (firestoreUnsubscribe) firestoreUnsubscribe();
+    }
+});
+
+document.getElementById('btnLogin').addEventListener('click', () => {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    authError.textContent = '';
+    auth.signInWithEmailAndPassword(email, password)
+        .catch(error => { authError.textContent = error.message; });
+});
+
+document.getElementById('btnCreateAccount').addEventListener('click', () => {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    authError.textContent = '';
+    auth.createUserWithEmailAndPassword(email, password)
+        .catch(error => { authError.textContent = error.message; });
+});
+
+document.getElementById('btnLogout').addEventListener('click', () => {
+    auth.signOut();
+});
+
+// --- DASHBOARD INITIALIZATION ---
+function initDashboard() {
+    initPeriodoControls();
+    buildConfigModal();
+    loadDataForPeriod(currentMonth, currentYear);
+}
+
+// Modal Management
+const modals = {
+    kpi: document.getElementById('kpiModalBackdrop'),
+    obs: document.getElementById('obsModalBackdrop'),
+    config: document.getElementById('configModalBackdrop'),
+};
+document.getElementById('btnToggleKpis').addEventListener('click', () => modals.kpi.style.display = 'flex');
+document.getElementById('btnObservacoes').addEventListener('click', () => modals.obs.style.display = 'flex');
+document.getElementById('btnConfig').addEventListener('click', async () => {
+    const configRef = getConfigRef();
+    if (!configRef) return;
+    try {
+        const doc = await configRef.get();
+        const config = doc.exists ? doc.data() : {};
+        schema.forEach(def => {
+            const input = document.getElementById(`config_meta_${def.key}`);
+            if (input) input.value = config[def.key] || '';
+        });
+        modals.config.style.display = 'flex';
+    } catch (error) {
+        alert("Não foi possível carregar as configurações. Verifique as regras de segurança.");
+    }
+});
+document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.style.display = 'none'; });
+});
+document.querySelectorAll('.close-modal').forEach(btn => {
+    btn.addEventListener('click', () => btn.closest('.modal-backdrop').style.display = 'none');
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') Object.values(modals).forEach(m => m.style.display = 'none');
+});
+document.getElementById('saveObs').addEventListener('click', autoSaveToFirestore);
+
+// Period Controls
+const selMes = document.getElementById('selMes');
+const selAno = document.getElementById('selAno');
+function initPeriodoControls(){
+  selMes.innerHTML = ''; selAno.innerHTML = '';
+  for(let m=1;m<=12;m++) selMes.add(new Option(String(m).padStart(2,'0'), m));
+  const yearNow = new Date().getFullYear();
+  for(let y=yearNow-2; y<=yearNow+1; y++) selAno.add(new Option(y, y));
+  selMes.value = currentMonth; selAno.value = currentYear;
+}
+selMes.addEventListener('change', handlePeriodChange);
+selAno.addEventListener('change', handlePeriodChange);
+function handlePeriodChange() {
+    const newMonth = Number(selMes.value), newYear = Number(selAno.value);
+    if (newMonth === currentMonth && newYear === currentYear) return;
+    autoSaveToFirestore();
+    currentMonth = newMonth; currentYear = newYear;
+    loadDataForPeriod(currentMonth, currentYear);
+}
+
+// New Buttons & Functionality
+document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+document.getElementById('btnBackupJson').addEventListener('click', () => {
+    const payload = { state, obs: document.getElementById('obs')?.value || '' };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `backup-tricomaster-${currentYear}-${String(currentMonth).padStart(2,'0')}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+});
+
+const backupInput = document.getElementById('backupInput');
+document.getElementById('btnCarregarBackup').addEventListener('click', () => backupInput.click());
+backupInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const data = JSON.parse(event.target.result);
+            applyDataToState(data); autoSaveToFirestore();
+            alert('Backup carregado com sucesso! Os dados foram salvos na nuvem.');
+        } catch (err) { alert('Erro ao carregar o arquivo de backup.'); }
+    };
+    reader.readAsText(file); backupInput.value = '';
+});
+
+document.getElementById('btnExportarExcel').addEventListener('click', () => {
+    const dataToExport = schema.map(def => {
+        const row = state[def.key] || defaultRow();
+        const record = { Métrica: def.label };
+        WEEKS.forEach((wk, i) => record[`${i+1}ª SEM`] = row[wk]);
+        record['Total'] = row.total; record['Meta/Mês'] = row.meta; record['Falta p/ Meta'] = row.falta;
+        return record;
+    });
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Métricas");
+    XLSX.writeFile(wb, `relatorio-tricomaster-${currentYear}-${String(currentMonth).padStart(2,'0')}.xlsx`);
+});
+
+// Config Modal
+function buildConfigModal() {
+    const container = document.getElementById('config-fields-container');
+    container.innerHTML = '';
+    schema.forEach(def => {
+        if (def.type.startsWith('calc')) return;
+        const div = document.createElement('div');
+        div.innerHTML = `
+            <label for="config_meta_${def.key}" class="block mb-1 text-sm font-medium text-tm-muted">${def.label}</label>
+            <input type="number" id="config_meta_${def.key}" data-key="${def.key}" class="bg-gray-50 border border-gray-300 text-tm-text text-sm rounded-lg focus:ring-tm-gold focus:border-tm-gold block w-full p-2.5" placeholder="0">
+        `;
+        container.appendChild(div);
+    });
+}
+document.getElementById('saveConfig').addEventListener('click', () => {
+    const config = {};
+    document.querySelectorAll('#config-fields-container input').forEach(input => {
+        if (input.value) config[input.dataset.key] = parseNum(input.value);
+    });
+    const configRef = getConfigRef();
+    if (!configRef) return;
+    configRef.set(config).then(() => {
+        modals.config.style.display = 'none';
+        alert('Configurações salvas!');
+    }).catch(err => alert('Erro ao salvar configurações: ' + err.message));
+});
+
+});
+</script>
+
+</body>
+</html>
